@@ -1,0 +1,15 @@
+{
+  "name": "bap-horarios-residentado",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Programación automática de horarios y docentes del Residentado Médico, sin cruces, con reportes en Excel.",
+  "scripts": {
+    "build": "python3 build.py",
+    "prueba:excel": "node pruebas/prueba-excel.js",
+    "prueba:pdf": "node pruebas/prueba-pdf.js"
+  },
+  "devDependencies": {
+    "exceljs": "4.4.0",
+    "pdfjs-dist": "3.11.174"
+  }
+}
