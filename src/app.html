@@ -49,6 +49,87 @@ button,input,select{font:inherit;color:inherit}
 main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 60px}
 @media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+
+<style>
+#portada{display:none}
+body.con-portada #portada{display:block}
+body.con-portada .top,body.con-portada main{display:none}
+.pt-hero{padding:clamp(28px,5vw,64px) max(5vw,16px);background:var(--tealS)}
+.pt-in{max-width:1240px;margin:auto}
+.pt-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:clamp(24px,4vw,48px)}
+.pt-logo{display:flex;align-items:center;gap:10px;font:700 19px/1 "Libre Caslon Text",serif}
+.pt-logo i{width:30px;height:30px;border-radius:7px;background:var(--teal);display:grid;place-items:center}
+.pt-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.pt-grid h1{font-size:clamp(32px,4.6vw,52px);margin-bottom:16px}
+.pt-lead{font-size:18px;max-width:34em;margin:0 0 22px;color:var(--ink)}
+.pt-cta{display:flex;flex-wrap:wrap;gap:10px}
+.pt-board{background:var(--bg);border-radius:14px;padding:16px;box-shadow:0 1px 0 var(--line),0 18px 40px -22px rgb(11 93 99/.45)}
+.pt-board table{border-collapse:separate;border-spacing:3px;width:100%;font-size:11px;color:var(--mut);table-layout:fixed}.pt-board col.c0{width:92px}
+.pt-board th{font-weight:600;text-align:center}.pt-board th.g{text-align:left;color:var(--ink);font-weight:500;white-space:nowrap;padding-right:6px}
+.pt-board td{height:18px;border-radius:3px;background:var(--pan)}
+.pt-board td.r{background:var(--teal)}.pt-board td.t{background:var(--ocre)}.pt-board td.g{background:var(--gen)}
+.pt-board p{margin:10px 2px 0;font-size:13px;color:var(--mut)}
+.pt-sec{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.pt-sec h2{font-size:clamp(24px,3vw,32px);margin-bottom:18px}
+.pt-feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:22px}
+.pt-feat h3{font-size:18px;margin-bottom:6px}.pt-feat p{margin:0;color:var(--mut)}
+.pt-feat div{border-top:3px solid var(--teal);padding-top:12px}
+.pt-two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.pt-steps{counter-reset:p;list-style:none;padding:0;margin:0}
+.pt-steps li{counter-increment:p;padding:0 0 18px 48px;position:relative}
+.pt-steps li::before{content:counter(p);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--teal);color:var(--on);display:grid;place-items:center;font-weight:700}
+.pt-steps b{display:block}
+#pt-auth{border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--bg);position:sticky;top:16px}
+#pt-auth h3{font-size:21px;margin:10px 0 12px}
+#pt-auth form{display:grid;gap:12px}#pt-auth label{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+#pt-auth input{width:100%}
+.pt-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.pt-tabs button{border:0;background:none;padding:8px 12px;min-height:40px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;font-weight:500}
+.pt-tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--teal)}
+.lnk{border:0;background:none;color:var(--teal);cursor:pointer;padding:8px 0;font-weight:500;text-decoration:underline}
+.pt-precios{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.pt-plan{border:1px solid var(--line);border-radius:14px;padding:22px}.pt-plan.alt{background:var(--pan)}
+.pt-plan h3{font-size:19px}.pt-plan p{color:var(--mut)}.pt-big{font:700 30px/1.1 "Libre Caslon Text",serif;color:var(--ink)!important;margin:8px 0}
+.pt-cont{color:var(--ink)!important;font-weight:600}
+.pt-foot{padding:22px max(5vw,16px);border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media(max-width:860px){.pt-grid,.pt-two{grid-template-columns:minmax(0,1fr)}#pt-auth{position:static}}
+#cuenta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+#cuenta:empty{display:none}
+.cu-inst{font-size:14px;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-err{--c:var(--red);--s:var(--redS)}
+.banner{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--ocreS);color:var(--ink);font-size:14px}.banner.no{background:var(--redS);color:var(--red);font-weight:500}
+</style>
+<section id="portada">
+  <div class="pt-hero"><div class="pt-in">
+    <nav class="pt-nav"><span class="pt-logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M3 8h18M3 14h18M9 3v18M15 3v18"/></svg></i>Horarios RM</span>
+      <span class="acts"><button class="btn" data-pt="demo">Ver demo</button><button class="btn" data-pt="ingreso">Ingresar</button><button class="btn pri" data-pt="registro">Crear cuenta gratis</button></span></nav>
+    <div class="pt-grid">
+      <div><h1>Los horarios de tu residentado, sin cruces y en minutos</h1>
+        <p class="pt-lead">Sube el plan de estudios en Excel, PDF o Word, registra a tus docentes y el sistema arma la programación de todas las especialidades. Ningún grupo ni docente queda en dos lugares a la vez, y todo sale listo en Excel.</p>
+        <div class="pt-cta"><button class="btn pri" data-pt="registro">Probar gratis 30 días</button><button class="btn" data-pt="demo">Ver con datos de ejemplo</button></div></div>
+      <div class="pt-board" aria-label="Vista de una semana programada"><table id="ptB"></table><p>Ejemplo: 42 grupos de 14 especialidades, 288 sesiones semanales, 0 cruces.</p></div>
+    </div>
+  </div></div>
+  <div class="pt-sec"><div class="pt-in"><h2>Lo que hace por tu oficina de residentado</h2>
+    <div class="pt-feat">
+      <div><h3>Lee tu plan tal como está</h3><p>Reconoce especialidades, años, códigos, horas y los días ya anotados («lunes 8-12») desde Excel, PDF, Word o CSV.</p></div>
+      <div><h3>Programa sin cruces</h3><p>Respeta la disponibilidad y la carga máxima de cada docente y une los cursos generales en una sola sesión.</p></div>
+      <div><h3>Ajustes a mano con alarma</h3><p>Arrastra una sesión y ves al instante si choca. Bloquea lo que no debe moverse y regenera el resto.</p></div>
+      <div><h3>Reportes listos en Excel</h3><p>Horario por especialidad y por docente, carga horaria con totales, listado y conflictos, listos para imprimir.</p></div>
+      <div><h3>Trabajo en equipo</h3><p>Invita a coordinadores como editores o de solo lectura. Cada periodo académico queda guardado en la nube.</p></div>
+    </div></div></div>
+  <div class="pt-sec" style="background:var(--pan)"><div class="pt-in pt-two">
+    <div><h2>Cómo empezar</h2><ol class="pt-steps">
+      <li><b>Crea tu cuenta y registra tu institución</b>Tienes 30 días de prueba con todas las funciones.</li>
+      <li><b>Importa el plan de estudios</b>El archivo que ya usas, en Excel, PDF o Word.</li>
+      <li><b>Agrega a los docentes</b>A mano o con la plantilla de Excel: qué dictan y cuándo no pueden.</li>
+      <li><b>Genera, revisa y exporta</b>Un clic arma la semana; ajusta lo que quieras y descarga el Excel.</li></ol>
+      <h2 style="margin-top:26px">Planes</h2><div class="pt-precios" id="pt-precios"></div></div>
+    <div id="pt-auth"></div>
+  </div></div>
+  <footer class="pt-foot"><div class="pt-in">Horarios RM · Programación de horarios para programas de Residentado Médico.</div></footer>
+</section>
+<script>{const t=document.getElementById('ptB'),d=['L','M','M','J','V','S','D'],g=['Cardiología 1','Cardiología 2','Pediatría 1','Pediatría 2','Cirugía 1','Radiología 1'],p='rr.rt.r.gr..r.|r.rr.r.tr.g..|.rr.g.rr.rt..|r..rr.g.r.r.t|rgr.r.r..rt..|.r.rr..gr.r.t'.split('|');t.innerHTML='<colgroup><col class="c0"></colgroup><tr><th></th>'+d.map(x=>'<th colspan="2">'+x+'</th>').join('')+'</tr>'+g.map((x,i)=>'<tr><th class="g">'+x+'</th>'+[...p[i].padEnd(14,'.')].slice(0,14).map(c=>'<td class="'+(c==='.'?'':c)+'"></td>').join('')+'</tr>').join('')}</script>
 <header class="top"><div class="in">
   <div class="row1">
     <div><h1 id="tt">Programación de horarios del Residentado Médico</h1><div class="per" id="per"></div></div>
@@ -59,7 +140,8 @@ main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 60px}
       <button class="btn pri" id="bGen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Generar horario automático</button>
     </div>
   </div>
-  <div class="kpis" id="kpis"></div>
+  <div id="cuenta"></div>
+  <div class="kpis" id="kpis"></div><div id="aviso"></div>
   <nav class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" data-t="tablero">Tablero</button>
     <button class="tab" role="tab" data-t="horarios">Horarios</button>
@@ -99,7 +181,7 @@ main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 60px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:none;padding:8px 14px;min-height:40px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--teal);color:var(--on);font-weight:600}
-select,input[type=text],input[type=number],input[type=email],input[type=time]{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;max-width:100%}
+select,input[type=text],input[type=number],input[type=email],input[type=time],input[type=password],input[type=date]{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;max-width:100%}
 .selg{flex:1 1 260px}
 .grid{border-collapse:collapse;width:100%;table-layout:fixed;min-width:760px}
 .grid th{font-size:13px;color:var(--mut);font-weight:600;padding:8px 6px;text-align:left;border-bottom:2px solid var(--ink)}
@@ -156,7 +238,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margi
 legend{font-weight:600;padding:0 6px}
 .days{display:flex;flex-wrap:wrap;gap:8px}
 .days label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px}
-.bl{display:grid;grid-template-columns:auto 120px 120px auto;gap:8px;align-items:center;margin-bottom:8px}
+.bl{display:grid;grid-template-columns:24px 140px 140px max-content;justify-content:start;gap:8px;align-items:center;margin-bottom:8px}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;max-width:560px;width:calc(100% - 24px);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgb(10 20 24/.45)}
 .dlg{padding:20px}.dlg h3{font-size:20px;margin-bottom:6px}
@@ -174,6 +256,7 @@ dialog::backdrop{background:rgb(10 20 24/.45)}
 
 <script type="application/json" id="seed">/*SEED*/</script>
 <script>/*CORE*/</script>
+<script>/*NUBE*/</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>/*APP*/</script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>

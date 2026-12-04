@@ -35,14 +35,16 @@ function recompute() {
   if (!GRUPOS.some(x => x.k === view.grupo)) view.grupo = GRUPOS[0] ? GRUPOS[0].k : '';
   if (!st.docentes.some(d => d.id === view.docente)) view.docente = st.docentes[0] ? st.docentes[0].id : '';
 }
-function cambio(fn, msg) { hist.push(JSON.stringify(st)); if (hist.length > 40) hist.shift(); fn(); guardar(); render(); if (msg) toast(msg); }
-function deshacer() { if (!hist.length) { toast('No hay cambios para deshacer'); return; } st = JSON.parse(hist.pop()); guardar(); render(); toast('Cambio deshecho'); }
+const hooks = {};
+function cambio(fn, msg) { if (hooks.puedeEditar && !hooks.puedeEditar()) { toast(hooks.motivoLectura ? hooks.motivoLectura() : 'Solo lectura', true); render(); return; } hist.push(JSON.stringify(st)); if (hist.length > 40) hist.shift(); fn(); guardar(); render(); if (msg) toast(msg); }
+function deshacer() { if (hooks.puedeEditar && !hooks.puedeEditar()) return; if (!hist.length) { toast('No hay cambios para deshacer'); return; } st = JSON.parse(hist.pop()); guardar(); render(); toast('Cambio deshecho'); }
 
 /* ---------- guardado ---------- */
 let db = null, dl = null, ultimo = {}, tG = null, escribiendo = false, otraVez = false, soloLectura = false;
 const PARTES = ['config', 'cursos', 'docentes', 'asig'];
 function setEstado(t, c) { const e = $('#save'); e.textContent = t; e.className = 'save' + (c ? ' ' + c : ''); }
 function guardar() {
+  if (hooks.guardar) { hooks.guardar(st); return; }
   try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { }
   if (db && !soloLectura) { setEstado('Guardando…'); clearTimeout(tG); tG = setTimeout(subir, 1200); }
   else setEstado(soloLectura ? 'Solo lectura: cambios en este navegador' : 'Guardado en este navegador', soloLectura ? 'warn' : '');
@@ -86,7 +88,7 @@ async function conectar() {
 let tT = null;
 function toast(t, err) { const e = $('#toast'); e.textContent = t; e.className = 'on' + (err ? ' err' : ''); clearTimeout(tT); tT = setTimeout(() => e.className = '', 3800); }
 const dlg = $('#dlg');
-function abrir(html) { $('#dlgIn').innerHTML = html; try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
+function abrir(html, ancho) { dlg.style.maxWidth = ancho || ''; $('#dlgIn').innerHTML = html; try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
 function cerrar() { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } }
 function confirmar(titulo, texto, ok, okTxt) {
   abrir(`<h3>${esc(titulo)}</h3><p class="muted">${esc(texto)}</p><div class="fx"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="cOk">${esc(okTxt || 'Continuar')}</button></div>`);
@@ -128,6 +130,12 @@ function renderTop() {
 
 /* ---------- tablero ---------- */
 function renderTablero() {
+  if (!st.cursos.length) {
+    $('#main').innerHTML = `<div class="empty" style="text-align:left;max-width:680px"><h2 style="font-size:24px;color:var(--ink);margin-bottom:10px">Empieza importando tu plan de estudios</h2><p>Sube el plan en Excel, PDF, Word o CSV. El sistema reconoce cada especialidad, sus años, los cursos y sus horas, y arma el horario automáticamente.</p><div class="acts" style="margin-top:14px"><button class="btn pri" id="tImp">Importar plan de estudios</button><button class="btn" id="tEj">Usar el plan de ejemplo</button></div></div>`;
+    $('#tImp').onclick = () => $('#fPlan').click();
+    $('#tEj').onclick = () => cambio(() => { const e = estadoInicial(); st.cursos = e.cursos; st.asig = C.programar(st).asig; }, 'Plan de ejemplo cargado');
+    return;
+  }
   const ds = diasOn(), bs = bloquesOn();
   const ocup = {}; S.forEach(s => { const a = st.asig[s.sid]; if (a) s.grupos.forEach(g => { (ocup[g + '@' + a.slot] = ocup[g + '@' + a.slot] || []).push(s); }); });
   let h = '<tr><th></th>' + ds.map(d => `<th colspan="${bs.length}">${d.n.slice(0, 3)}</th>`).join('') + '</tr>';
@@ -644,5 +652,15 @@ $('#bGen').onclick = generar; $('#bUndo').onclick = deshacer;
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS[t] && t !== view.tab) { view.tab = t; render(); } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) { e.preventDefault(); deshacer(); } });
 view.tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'tablero';
-render(); guardar(); conectar();
+window.App = {
+  hooks, esc, toast, abrir, cerrar, confirmar, setEstado, render, estadoInicial, valido,
+  get st() { return st; },
+  cargar(nuevo, tituloPer) { st = nuevo; hist.length = 0; render(); },
+  vacio() { const s = estadoInicial(); s.cursos = []; s.asig = {}; return s; },
+  local() { return leerLocal() || estadoInicial(); }
+};
+render();
+if (window.claude && claude.use) { guardar(); conectar(); }
+else if (window.Nube) window.Nube.iniciar(window.App);
+else guardar();
 }

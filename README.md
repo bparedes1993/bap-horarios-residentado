@@ -23,6 +23,42 @@ Aplicación web que arma automáticamente los horarios semanales de un programa 
   - conflictos y pendientes.
 - **Respaldo** del proyecto completo en `.json` y restauración.
 
+## Versión comercial (cuentas y nube)
+
+La página publicada funciona como un servicio en línea, sin costo de infraestructura (GitHub Pages + plan gratuito de Supabase):
+
+- **Portada** con descripción del producto, planes y formulario de registro/ingreso.
+- **Cuentas** con correo y contraseña, confirmación por correo y recuperación de contraseña.
+- **Instituciones**: cada cliente registra la suya y recibe **30 días de prueba** con todas las funciones y hasta 3 usuarios.
+- **Periodos**: cada institución guarda varios periodos académicos (2025-1, 2025-2…) en la nube; se pueden duplicar, renombrar y eliminar.
+- **Equipo**: el administrador invita por correo a editores o usuarios de solo lectura, hasta el límite de su plan.
+- **Licencias**: al vencer la prueba o el plan, la institución queda en solo lectura (puede ver y exportar, no editar) y ve tu texto de contacto.
+- **Panel del dueño** (solo para `brparedes1993@gmail.com`): lista todas las instituciones, su uso y última edición; permite cambiar plan, fecha de vencimiento (+30 días, +1 año), máximo de usuarios y notas de pago, y editar el texto de contacto y el precio que muestra la portada.
+- **Guardado seguro**: si dos personas editan el mismo periodo a la vez, la segunda ve un aviso y elige qué versión conservar.
+- **Modo demo** sin cuenta, que guarda en el navegador.
+
+Los permisos se aplican en la base de datos (Row Level Security), no solo en la página: nadie puede ver datos de otra institución, cambiarse el plan o editar con la licencia vencida.
+
+### Configuración pendiente en Supabase (una sola vez)
+
+En el proyecto de Supabase **bap-apu-platform** → *Authentication → URL Configuration*, agrega en **Redirect URLs**:
+
+```
+https://bparedes1993.github.io/bap-horarios-residentado/
+```
+
+Así los enlaces de confirmación de cuenta y de recuperación de contraseña vuelven a esta página.
+
+### Cómo cobrar
+
+1. El cliente crea su cuenta y usa la prueba de 30 días.
+2. Cuando decide contratar, te paga por el medio que prefieras (transferencia, Yape, Plin, factura).
+3. En **Panel del dueño**, eliges su plan, pulsas **+1 año** y **Guardar**. Queda activo al instante.
+
+### Base de datos
+
+El esquema está en `supabase/001_horarios_esquema.sql`. Las tablas llevan el prefijo `rh_` y conviven con las de otra app en el mismo proyecto de Supabase sin mezclar datos.
+
 ## Cómo se usa
 
 1. Abre la página.
@@ -33,7 +69,9 @@ Aplicación web que arma automáticamente los horarios semanales de un programa 
 
 ## Dónde se guardan los datos
 
-En la versión de GitHub Pages los datos se guardan en el navegador de cada usuario (`localStorage`). No hay servidor ni cuentas: cada persona o institución trabaja con su propia copia. Para pasar el trabajo a otra computadora, usa **Reportes → Descargar respaldo** y luego **Restaurar** en la otra.
+- **Con cuenta**: en Supabase, por institución y periodo.
+- **Modo demo**: en el navegador (`localStorage`).
+- **Respaldo manual**: *Reportes → Descargar respaldo* genera un `.json` que se restaura en cualquier modo.
 
 ## Estructura del repositorio
 
@@ -42,7 +80,9 @@ En la versión de GitHub Pages los datos se guardan en el navegador de cada usua
 | `index.html` | La aplicación completa ya armada (es lo que publica GitHub Pages). |
 | `src/core.js` | Motor: lector del plan, lector de PDF, generador de horarios y detector de conflictos. |
 | `src/app.js` | Interfaz, importaciones y reportes Excel. |
-| `src/app.html` | Plantilla HTML y estilos. |
+| `src/app.html` | Portada, plantilla HTML y estilos. |
+| `src/nube.js` | Cuentas, instituciones, periodos, equipo, licencias y guardado en Supabase. |
+| `supabase/001_horarios_esquema.sql` | Tablas, permisos y funciones de la base de datos. |
 | `datos/cursos.json` | Plan de estudios precargado (14 especialidades, 327 cursos). |
 | `build.py` | Une `src/` y `datos/` en `index.html`. |
 | `pruebas/` | Pruebas en Node del lector de Excel/PDF y del generador. |
@@ -60,6 +100,7 @@ git add -A && git commit -m "…" && git push
 npm install
 node pruebas/prueba-excel.js ruta/al/plan.xlsx      # lee el plan y genera horarios
 node pruebas/prueba-pdf.js ruta/al/plan.pdf         # compara la lectura del PDF con datos/cursos.json
+python3 pruebas/prueba-nube.py                      # recorre registro, periodos, equipo, licencia y panel con un Supabase simulado (requiere Playwright)
 ```
 
 ## Activar la página en línea (GitHub Pages)
@@ -75,3 +116,11 @@ node pruebas/prueba-pdf.js ruta/al/plan.pdf         # compara la lectura del PDF
 - [SheetJS](https://sheetjs.com): lectura de `.xls`, `.ods` y `.csv`.
 - [PDF.js](https://mozilla.github.io/pdf.js/): lectura de PDF.
 - [Mammoth](https://github.com/mwilliamson/mammoth.js): lectura de Word.
+- [supabase-js](https://github.com/supabase/supabase-js): cuentas y base de datos.
+
+## Límites del plan gratuito de Supabase
+
+- 500 MB de base de datos, suficiente para cientos de instituciones (cada periodo ocupa unos 150 KB).
+- 50 000 usuarios activos al mes.
+- El correo de confirmación integrado tiene un límite bajo de envíos por hora. Si crecen los registros, conecta un SMTP gratuito (por ejemplo Brevo o Resend) en *Authentication → SMTP Settings*.
+- Un proyecto gratuito se **pausa tras 7 días sin actividad**. Se reactiva desde el panel de Supabase; con clientes usándolo a diario no ocurre.
