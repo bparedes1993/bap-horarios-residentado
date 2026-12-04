@@ -9,10 +9,11 @@ window.Nube = (function () {
   const LSI = 'rh-inst', LSP = 'rh-proy';
   let A = null, sb = null, user = null, esSuper = false;
   let inst = null, rol = null, proy = null;          // institución, rol y proyecto abiertos
+  let ultimoCorreo = '', tReenvio = 0;
   let tG = null, guardando = false, pendiente = null, cfgPub = {}, recuperando = /type=recovery/.test(location.hash), hook = null;
   const esc = s => A.esc(s);
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
-  const msgErr = e => { const m = (e && (e.message || e.error_description)) || String(e); return /Invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /Email not confirmed/i.test(m) ? 'Tu correo aún no está confirmado. Revisa tu bandeja (y la carpeta de spam).' : /already registered/i.test(m) ? 'Ese correo ya tiene una cuenta. Ingresa o recupera tu contraseña.' : /Password should be/i.test(m) ? 'La contraseña debe tener al menos 6 caracteres.' : /rate limit/i.test(m) ? 'Demasiados intentos. Espera unos minutos.' : /Failed to fetch|NetworkError/i.test(m) ? 'Sin conexión con el servidor. Revisa tu internet.' : m; };
+  const msgErr = e => { const m = (e && (e.message || e.error_description)) || String(e); return /Invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /Email not confirmed/i.test(m) ? 'Tu correo aún no está confirmado. Revisa tu bandeja (y la carpeta de spam).' : /already registered/i.test(m) ? 'Ese correo ya tiene una cuenta. Ingresa o recupera tu contraseña.' : /Password should be/i.test(m) ? 'La contraseña debe tener al menos 6 caracteres.' : /rate limit|only request this after|security purposes/i.test(m) ? 'Espera un minuto antes de pedir otro correo.' : /Failed to fetch|NetworkError/i.test(m) ? 'Sin conexión con el servidor. Revisa tu internet.' : m; };
   const diasRest = i => { const h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((new Date(i.vence + 'T00:00:00') - h) / 864e5); };
   const activa = i => i && i.plan !== 'suspendido' && diasRest(i) >= 0;
   const PLAN = { prueba: 'Prueba gratuita', basico: 'Plan básico', institucional: 'Plan institucional', suspendido: 'Suspendido' };
@@ -34,7 +35,7 @@ window.Nube = (function () {
       <h3>${t}</h3>
       ${aviso ? `<div class="probs ${aviso.ok ? 'ok' : 'no'}">${esc(aviso.t)}</div>` : ''}
       <form id="ptF" novalidate>
-        ${modo !== 'nueva' ? '<label>Correo<input type="email" id="ptE" autocomplete="email" required></label>' : ''}
+        ${modo !== 'nueva' ? `<label>Correo<input type="email" id="ptE" autocomplete="email" required value="${esc(ultimoCorreo)}"></label>` : ''}
         ${modo !== 'olvido' ? `<label>Contraseña<input type="password" id="ptP" autocomplete="${modo === 'ingreso' ? 'current-password' : 'new-password'}" minlength="6" required></label>` : ''}
         <button class="btn pri" type="submit" style="width:100%;justify-content:center">${modo === 'ingreso' ? 'Ingresar' : modo === 'registro' ? 'Crear cuenta y empezar la prueba' : modo === 'olvido' ? 'Enviar enlace' : 'Guardar contraseña'}</button>
       </form>
@@ -43,19 +44,43 @@ window.Nube = (function () {
     $('#ptF').onsubmit = async e => {
       e.preventDefault();
       const em = $('#ptE') ? $('#ptE').value.trim().toLowerCase() : '', pw = $('#ptP') ? $('#ptP').value : '';
+      if (em) ultimoCorreo = em;
       if (modo !== 'nueva' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return formAuth(modo, { t: 'Escribe un correo válido.' });
       if (modo !== 'olvido' && pw.length < 6) return formAuth(modo, { t: 'La contraseña debe tener al menos 6 caracteres.' });
       const b = $('#ptF button'); b.disabled = true; b.textContent = 'Un momento…';
       try {
         await lib(); cliente();
         const vuelta = location.origin + location.pathname;
-        if (modo === 'ingreso') { const { error } = await sb.auth.signInWithPassword({ email: em, password: pw }); if (error) throw error; }
+        if (modo === 'ingreso') { const { error } = await sb.auth.signInWithPassword({ email: em, password: pw }); if (error) { if (/not confirmed/i.test(error.message || '')) return pendienteConfirmar(em, false); throw error; } }
         else if (modo === 'registro') {
-          const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: vuelta } }); if (error) throw error;
-          if (!data.session) return formAuth('ingreso', { ok: true, t: 'Cuenta creada. Abre el correo que te enviamos a ' + em + ', confirma tu cuenta y luego ingresa aquí.' });
+          const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: vuelta, data: { app: 'horarios-rm' } } }); if (error) throw error;
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) return formAuth('ingreso', { t: 'Ese correo ya tiene una cuenta, por eso no se envió ningún correo. Ingresa con tu contraseña o usa «Olvidé mi contraseña».' });
+          if (!data.session) { tReenvio = Date.now(); return pendienteConfirmar(em, true); }
         } else if (modo === 'olvido') { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: vuelta }); if (error) throw error; return formAuth('ingreso', { ok: true, t: 'Si el correo tiene una cuenta, te llegará un enlace para crear una nueva contraseña.' }); }
         else { const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; recuperando = false; try { history.replaceState(null, '', location.pathname); } catch (x) { } A.toast('Contraseña actualizada'); entrar(); }
       } catch (er) { formAuth(modo, { t: msgErr(er) }); }
+    };
+  }
+
+  function pendienteConfirmar(em, recien) {
+    const cont = cfgPub.contacto ? esc(cfgPub.contacto) : 'el proveedor del sistema';
+    $('#pt-auth').innerHTML = `<h3>Confirma tu correo</h3>
+      <div class="probs ${recien ? 'ok' : 'no'}">${recien ? 'Cuenta creada. Te enviamos un enlace de confirmación a' : 'Tu cuenta existe pero aún no está confirmada. El enlace se envió a'} <b>${esc(em)}</b>.</div>
+      <ol class="ayuda"><li>Abre el correo de <b>Supabase Auth</b> (remitente <i>noreply@mail.app.supabase.io</i>) y pulsa <b>Confirm your mail</b>.</li>
+      <li>Si no aparece en 2 o 3 minutos, revisa <b>Spam</b>, <b>Promociones</b> o <b>Notificaciones</b>.</li>
+      <li>Después vuelve aquí y pulsa <b>Ingresar</b>.</li></ol>
+      <button class="btn pri" id="ptRe" style="width:100%;justify-content:center">Reenviar correo de confirmación</button>
+      <p class="note" id="ptReN"></p>
+      <p class="note">¿Escribiste mal el correo? <button class="lnk" data-pt="registro">Crear la cuenta de nuevo</button>. ¿Pasaron más de 10 minutos y nada? Escribe a ${cont} y tu cuenta se activa manualmente.</p>
+      <button class="lnk" data-pt="ingreso">Ya confirmé: ingresar</button>`;
+    const b = $('#ptRe'), n = $('#ptReN');
+    const tick = () => { const r = 60 - Math.floor((Date.now() - tReenvio) / 1000); if (r > 0) { b.disabled = true; b.textContent = 'Reenviar correo (' + r + ' s)'; setTimeout(tick, 1000); } else { b.disabled = false; b.textContent = 'Reenviar correo de confirmación'; } };
+    tick();
+    b.onclick = async () => {
+      b.disabled = true;
+      try { await lib(); cliente(); const { error } = await sb.auth.resend({ type: 'signup', email: em, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; tReenvio = Date.now(); n.textContent = 'Correo reenviado a ' + em + '. Revisa también spam.'; }
+      catch (e) { n.textContent = msgErr(e); }
+      tick();
     };
   }
 
@@ -227,6 +252,7 @@ window.Nube = (function () {
   async function panelDueno() {
     const { data, error } = await sb.rpc('rh_admin_listar'); if (error) return A.toast(msgErr(error), true);
     const cf = await sb.from('rh_config').select('clave,valor'); const cv = Object.fromEntries((cf.data || []).map(x => [x.clave, x.valor]));
+    const pe = await sb.rpc('rh_admin_pendientes'); const pend = pe.data || [];
     A.abrir(`<h3>Panel del dueño</h3><p class="muted">${data.length} institución(es) registradas · ${data.filter(i => activa(i)).length} activas.</p>
       <div class="scroll" style="max-height:52vh;overflow:auto"><table class="t"><thead><tr><th>Institución</th><th>Plan</th><th>Vence</th><th>Usuarios</th><th></th></tr></thead><tbody>
       ${data.map((i, k) => `<tr><td><b>${esc(i.nombre)}</b><br><small class="muted">${esc(i.admin_email || '')} · ${i.proyectos} periodo(s) · ${i.ultima_edicion ? 'editado ' + new Date(i.ultima_edicion).toLocaleDateString('es-PE') : 'sin uso'}</small></td>
@@ -235,8 +261,11 @@ window.Nube = (function () {
         <td><input type="number" min="1" max="500" data-k="${k}" data-f="max_usuarios" value="${i.max_usuarios}" style="width:70px"> <small class="muted">(${i.usuarios} en uso)</small></td>
         <td><input type="text" data-k="${k}" data-f="notas" value="${esc(i.notas || '')}" placeholder="Notas de pago"><button class="btn sm pri" data-g="${k}" style="margin-top:4px">Guardar</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aún no hay instituciones.</td></tr>'}
       </tbody></table></div>
+      <h3 style="font-size:17px;margin:18px 0 6px">Cuentas sin confirmar (${pend.length})</h3>
+      ${pend.length ? `<p class="note" style="margin:0 0 6px">Si un cliente te avisa que no le llegó el correo, confírmalo aquí y ya podrá ingresar con su contraseña.</p><table class="t"><tbody>${pend.map((u, k) => `<tr><td>${esc(u.email)}</td><td class="muted">registrado ${new Date(u.creado).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td><td><button class="btn sm" data-cf="${k}">Confirmar cuenta</button></td></tr>`).join('')}</tbody></table>` : '<p class="note" style="margin:0">No hay cuentas pendientes.</p>'}
       <div class="form" style="margin-top:14px"><label class="w">Texto de contacto para clientes (se muestra en la portada y al vencer la prueba)<input type="text" id="pdC" value="${esc(cv.contacto || '')}" placeholder="Ej.: WhatsApp 999 999 999 · ventas@tudominio.com"></label><label class="w">Precio del plan institucional (portada)<input type="text" id="pdP" value="${esc(cv.precios || '')}" placeholder="Ej.: S/ 1 500 al año"></label></div>
       <div class="fx"><button class="btn" data-x>Cerrar</button><button class="btn pri" id="pdOk">Guardar textos</button></div>`, '1000px');
+    document.querySelectorAll('#dlgIn [data-cf]').forEach(b => b.onclick = async () => { const u = pend[+b.dataset.cf]; const { error } = await sb.rpc('rh_admin_confirmar', { p_user: u.id }); if (error) return A.toast(msgErr(error), true); A.toast(u.email + ' confirmado; ya puede ingresar'); panelDueno(); });
     const val = (k, f) => document.querySelector(`#dlgIn [data-k="${k}"][data-f="${f}"]`).value;
     document.querySelectorAll('#dlgIn [data-mas]').forEach(b => b.onclick = () => { const k = b.dataset.mas, inp = document.querySelector(`#dlgIn [data-k="${k}"][data-f="vence"]`); const base = new Date(Math.max(new Date(inp.value + 'T12:00:00'), new Date())); base.setDate(base.getDate() + +b.dataset.d); inp.value = base.toISOString().slice(0, 10); });
     document.querySelectorAll('#dlgIn [data-g]').forEach(b => b.onclick = async () => { const k = b.dataset.g, i = data[k]; const { error } = await sb.rpc('rh_admin_licencia', { p_inst: i.id, p_plan: val(k, 'plan'), p_vence: val(k, 'vence'), p_max: +val(k, 'max_usuarios') || 3, p_notas: val(k, 'notas') }); if (error) return A.toast(msgErr(error), true); A.toast('Licencia de ' + i.nombre + ' actualizada'); if (inst && inst.id === i.id) { const L = await misInstituciones(); const x = L.find(y => y.inst.id === i.id); if (x) { inst = x.inst; barra(); } } });

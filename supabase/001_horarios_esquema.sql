@@ -225,3 +225,25 @@ grant execute on function public.rh_crear_institucion(text), public.rh_renombrar
   public.rh_email(), public.rh_es_super(), public.rh_rol(uuid), public.rh_activa(uuid) to authenticated;
 
 insert into public.rh_superadmins(email) values ('brparedes1993@gmail.com') on conflict do nothing;
+
+-- ---------- confirmación manual de cuentas (panel del dueño) ----------
+create or replace function public.rh_admin_pendientes() returns table (id uuid, email text, creado timestamptz, enviado timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.rh_es_super() then raise exception 'No autorizado'; end if;
+  return query select u.id, u.email::text, u.created_at, u.confirmation_sent_at from auth.users u
+    where u.email_confirmed_at is null and u.raw_user_meta_data->>'app' = 'horarios-rm'
+    order by u.created_at desc limit 200;
+end $$;
+
+create or replace function public.rh_admin_confirmar(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.rh_es_super() then raise exception 'No autorizado'; end if;
+  update auth.users set email_confirmed_at = now(), updated_at = now()
+    where id = p_user and email_confirmed_at is null and raw_user_meta_data->>'app' = 'horarios-rm';
+  if not found then raise exception 'La cuenta no existe o ya estaba confirmada'; end if;
+end $$;
+
+revoke execute on function public.rh_admin_pendientes(), public.rh_admin_confirmar(uuid) from public, anon;
+grant execute on function public.rh_admin_pendientes(), public.rh_admin_confirmar(uuid) to authenticated;

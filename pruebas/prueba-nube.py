@@ -21,6 +21,7 @@ async def main():
         await pg.click('.pt-nav [data-pt=registro]'); await pg.wait_for_timeout(200)
         await pg.fill('#ptE', 'jefe@hospital.pe'); await pg.fill('#ptP', 'secreto1'); await pg.click('#ptF button'); await pg.wait_for_timeout(300)
         print('tras registro:', (await pg.inner_text('#pt-auth'))[:160].replace('\n', ' | '))
+        await pg.click('#pt-auth [data-pt=ingreso]'); await pg.wait_for_timeout(200)
         await pg.fill('#ptE', 'jefe@hospital.pe'); await pg.fill('#ptP', 'secreto1'); await pg.click('#ptF button'); await pg.wait_for_timeout(600)
         print('dialogo:', (await pg.inner_text('#dlgIn'))[:80].replace('\n', ' | '))
         await pg.fill('#niN', 'Hospital Prueba · Residentado'); await pg.click('#niOk'); await pg.wait_for_timeout(600)

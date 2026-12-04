@@ -34,6 +34,7 @@ La página publicada funciona como un servicio en línea, sin costo de infraestr
 - **Equipo**: el administrador invita por correo a editores o usuarios de solo lectura, hasta el límite de su plan.
 - **Licencias**: al vencer la prueba o el plan, la institución queda en solo lectura (puede ver y exportar, no editar) y ve tu texto de contacto.
 - **Panel del dueño** (solo para `brparedes1993@gmail.com`): lista todas las instituciones, su uso y última edición; permite cambiar plan, fecha de vencimiento (+30 días, +1 año), máximo de usuarios y notas de pago, y editar el texto de contacto y el precio que muestra la portada.
+- **Si no llega el correo de confirmación**: la página muestra qué revisar (spam, promociones), un botón para **reenviarlo** (cada 60 s) y avisa si el correo ya tenía cuenta. Como último recurso, en *Panel del dueño → Cuentas sin confirmar* activas la cuenta con un clic.
 - **Guardado seguro**: si dos personas editan el mismo periodo a la vez, la segunda ve un aviso y elige qué versión conservar.
 - **Modo demo** sin cuenta, que guarda en el navegador.
 

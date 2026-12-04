@@ -41,6 +41,8 @@
     if (n === 'rh_invitar') { db.rh_invitaciones.push({ inst_id: a.p_inst, email: a.p_email, rol: a.p_rol }); return { data: null }; }
     if (n === 'rh_admin_listar') return { data: db.rh_instituciones.map(i => Object.assign({ admin_email: 'a@x.com', usuarios: 1, proyectos: db.rh_proyectos.filter(p => p.inst_id === i.id).length, ultima_edicion: null, notas: '' }, i)) };
     if (n === 'rh_admin_licencia') { const i = db.rh_instituciones.find(x => x.id === a.p_inst); Object.assign(i, { plan: a.p_plan, vence: a.p_vence, max_usuarios: a.p_max }); return { data: null }; }
+    if (n === 'rh_admin_pendientes') return { data: Object.values(users).filter(x => x.confirmado === false).map(x => ({ id: x.id, email: x.email, creado: new Date().toISOString() })) };
+    if (n === 'rh_admin_confirmar') { users[a.p_user].confirmado = true; return { data: null }; }
     return { data: null };
   };
   window.supabase = {
@@ -50,8 +52,9 @@
           onAuthStateChange(f) { subs.push(f); return { data: { subscription: { unsubscribe() { } } } }; },
           async getSession() { return { data: { session: ses } }; },
           async getUser() { return { data: { user: yo() } }; },
-          async signUp({ email, password }) { if (Object.values(users).some(u => u.email === email)) return { data: {}, error: { message: 'User already registered' } }; const u = { id: uid(), email, password }; users[u.id] = u; return { data: { user: u, session: null }, error: null }; },
-          async signInWithPassword({ email, password }) { const u = Object.values(users).find(x => x.email === email && x.password === password); if (!u) return { error: { message: 'Invalid login credentials' } }; ses = { user: { id: u.id, email } }; emit('SIGNED_IN'); return { data: { session: ses }, error: null }; },
+          async signUp({ email, password }) { if (Object.values(users).some(u => u.email === email)) return { data: { user: { id: uid(), email, identities: [] }, session: null }, error: null }; const u = { id: uid(), email, password, confirmado: !window.__sinConfirmar, identities: [{}] }; users[u.id] = u; return { data: { user: u, session: null }, error: null }; },
+          async resend({ email }) { __mock.log.push('resend ' + email); return { error: null }; },
+          async signInWithPassword({ email, password }) { const u = Object.values(users).find(x => x.email === email && x.password === password); if (!u) return { error: { message: 'Invalid login credentials' } }; if (u.confirmado === false) return { error: { message: 'Email not confirmed' } }; ses = { user: { id: u.id, email } }; emit('SIGNED_IN'); return { data: { session: ses }, error: null }; },
           async signOut() { ses = null; emit('SIGNED_OUT'); return {}; },
           async resetPasswordForEmail() { return { error: null }; },
           async updateUser() { return { error: null }; }
